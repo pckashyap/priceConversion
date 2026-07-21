@@ -1,0 +1,56 @@
+# All thresholds used by the pipeline. Tune per regime.
+
+stage1_theme_scanner:
+  min_abs_pct_change: 2.0        # %
+  min_pm_dollar_volume: 1_000_000
+  min_price: 2.0
+  min_float: 5_000_000
+  premarket_start_et: "04:00"
+  premarket_end_et:   "09:29"
+
+stage2_sector_momentum:
+  min_qualifying_movers: 3       # sector needs >= N Stage-1 survivors
+  top_n_per_sector: 10           # how many movers feed the score
+  weights:
+    median_pct_change: 0.35
+    sector_etf_pct:    0.20
+    median_rvol:       0.20
+    count_up_3pct:     0.15
+    dollar_volume:     0.10
+  keep_top_n_sectors: 3
+
+stage3_breadth:
+  min_pct_up: 60.0               # % of members green in PM
+  min_advance_decline_ratio: 2.0
+  min_pct_above_prior_high: 30.0
+  min_pct_rvol_above_2: 40.0
+  min_diffusion: 0.4             # mean(sign(pct))
+  min_checks_passed: 3           # of 5
+
+stage4_leadership:
+  top_n_leaders: 3
+  weights:
+    pct_change_pm:      0.30
+    rvol:               0.25
+    new_pm_high:        0.20
+    has_catalyst:       0.15
+    float_rotation:     0.10
+  max_extension_pct: 15.0        # from 20d MA; None to disable
+
+stage5_confirmation:
+  opening_range_minutes: 5       # 5 or 15
+  min_cumulative_rvol: 2.0
+  require_price_above_vwap: true
+  require_vwap_sloping_up: true
+  require_break_of_or_high: true
+  require_reclaim_of_pm_high: true
+  require_ema9_gt_ema20: true
+  ema_fast: 9
+  ema_slow: 20
+  ema_timeframe_minutes: 5
+
+stage6_relative_strength:
+  min_rs_score_for_entry: 0.5    # % outperformance vs sector ETF
+  trailing:
+    exit_below_zero_bars: 2      # 5-min bars below zero to tighten
+    tighten_to: "breakeven"      # "breakeven" | "atr" | "vwap"

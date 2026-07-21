@@ -1,0 +1,95 @@
+# Sector -> {etf, members} map. Members are a curated liquid universe;
+# extend as you like. Themes live in the `themes` section below.
+
+sectors:
+  Technology:
+    etf: XLK
+    members: [AAPL, MSFT, NVDA, GOOGL, META, AVGO, ORCL, CRM, ADBE, AMD,
+              CSCO, ACN, IBM, NOW, INTU, QCOM, TXN, INTC, MU, PANW]
+  Financials:
+    etf: XLF
+    members: [JPM, BAC, WFC, GS, MS, C, SCHW, BLK, SPGI, AXP,
+              PNC, USB, TFC, COF, MET, PRU, AIG, ALL, TRV, CB]
+  Healthcare:
+    etf: XLV
+    members: [UNH, JNJ, LLY, PFE, MRK, ABBV, TMO, ABT, DHR, BMY,
+              AMGN, GILD, ISRG, MDT, CVS, ELV, CI, HUM, REGN, VRTX]
+  ConsumerDiscretionary:
+    etf: XLY
+    members: [AMZN, TSLA, HD, MCD, NKE, LOW, SBUX, BKNG, TJX, ORLY,
+              CMG, MAR, ABNB, F, GM, LULU, ROST, YUM, HLT, DHI]
+  ConsumerStaples:
+    etf: XLP
+    members: [PG, KO, PEP, COST, WMT, PM, MDLZ, MO, CL, TGT,
+              KHC, MNST, KMB, GIS, STZ, KR, SYY, ADM, HSY, K]
+  Energy:
+    etf: XLE
+    members: [XOM, CVX, COP, EOG, SLB, PSX, MPC, OXY, VLO, HES,
+              WMB, KMI, OKE, DVN, FANG, HAL, BKR, PXD, APA, MRO]
+  Industrials:
+    etf: XLI
+    members: [CAT, GE, HON, UPS, RTX, BA, DE, LMT, UNP, ETN,
+              MMM, GD, NOC, FDX, EMR, ITW, CSX, NSC, WM, JCI]
+  Utilities:
+    etf: XLU
+    members: [NEE, SO, DUK, D, AEP, EXC, SRE, XEL, WEC, ES,
+              PEG, AWK, PCG, EIX, DTE, FE, ETR, PPL, CNP, AEE]
+  RealEstate:
+    etf: XLRE
+    members: [PLD, AMT, EQIX, CCI, PSA, O, DLR, SPG, WELL, VICI,
+              AVB, EQR, ARE, EXR, WY, MAA, INVH, ESS, VTR, IRM]
+  Materials:
+    etf: XLB
+    members: [LIN, SHW, APD, FCX, ECL, NEM, DOW, DD, NUE, VMC,
+              MLM, PPG, IFF, ALB, CTVA, CE, EMN, PKG, IP, AVY]
+  CommServices:
+    etf: XLC
+    members: [META, GOOGL, DIS, NFLX, CMCSA, VZ, T, TMUS, EA, TTWO,
+              CHTR, PARA, WBD, LYV, MTCH, PINS, SNAP, ROKU, DASH, UBER]
+
+# Themes cut across sectors. A ticker can be in >1 theme.
+themes:
+  AI:
+    etf: BOTZ         # sector ETF proxy for scoring
+    members: [NVDA, AMD, SMCI, PLTR, AVGO, ANET, MRVL, ARM, DELL, MSFT,
+              GOOGL, META, ORCL, CRM, NOW, AI, SNOW, MDB, IONQ, RGTI]
+  Semis:
+    etf: SMH
+    members: [NVDA, AMD, AVGO, TSM, ASML, MU, LRCX, KLAC, AMAT, INTC,
+              QCOM, TXN, ARM, MRVL, ON, NXPI, MCHP, ADI, SWKS, MPWR]
+  EV:
+    etf: DRIV
+    members: [TSLA, RIVN, LCID, NIO, XPEV, LI, F, GM, BYDDY, MULN,
+              CHPT, BLNK, PLUG, QS, FSR, GOEV, RIDE, WKHS]
+  Biotech:
+    etf: XBI
+    members: [MRNA, BNTX, VRTX, REGN, GILD, BIIB, ILMN, INCY, SGEN, EXAS,
+              CRSP, EDIT, NTLA, BEAM, ARWR, IONS, ALNY, SRPT, BLUE, RARE]
+  Solar:
+    etf: TAN
+    members: [ENPH, FSLR, SEDG, RUN, NOVA, SPWR, ARRY, SHLS, CSIQ, JKS]
+  Cannabis:
+    etf: MSOS
+    members: [TLRY, CGC, CRON, ACB, SNDL, HEXO, GTBIF, CURLF, TCNNF, CRLBF]
+  China:
+    etf: KWEB
+    members: [BABA, JD, PDD, BIDU, NIO, XPEV, LI, TME, TCEHY, NTES]
+  CryptoProxy:
+    etf: BITO
+    members: [MSTR, COIN, MARA, RIOT, CLSK, HUT, BITF, IREN, WULF, HIVE]
+  Defense:
+    etf: ITA
+    members: [LMT, RTX, NOC, GD, BA, LHX, HII, TXT, KTOS, AVAV]
+  ObesityDrugs:
+    etf: null
+    members: [LLY, NVO, PFE, AMGN, VKTX, ALT, TERN, RVMD, STRO, ZLDPF]
+  Uranium:
+    etf: URA
+    members: [CCJ, UEC, DNN, UUUU, LEU, NXE, URG, PALAF, BQSSF, EU]
+
+# Broad benchmarks for cross-sector normalization
+benchmarks:
+  spy: SPY
+  qqq: QQQ
+  iwm: IWM
+  vxx: VXX
