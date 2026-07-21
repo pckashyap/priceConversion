@@ -21,6 +21,20 @@ in Polygon / IBKR / Alpaca / Databento by implementing `DataProvider`.
 
 ## Run
 
+### Dashboard UI (recommended)
+
+```bash
+streamlit run ui/streamlit_app.py
+```
+
+Opens a browser at <http://localhost:8501>. Pick a data provider in the
+sidebar (Mock for a no-network demo, yfinance for real data), click
+**Run Scan**, and each of the six stages renders as its own tab — top-line
+metric cards, sortable stock tables, sector bar chart, and a Setups tab with
+the confirmed entry list ranked by relative strength.
+
+### CLI
+
 ```bash
 # full pipeline, uses config/settings.yaml + config/sectors.yaml
 python -m premarket_scan.cli scan
@@ -61,9 +75,13 @@ premarket_scan/
   relative_strength.py   # Stage 6
   pipeline.py            # orchestrator (Result dataclass)
   cli.py                 # `python -m premarket_scan.cli`
+ui/
+  streamlit_app.py       # dashboard: `streamlit run ui/streamlit_app.py`
 config/
   sectors.yaml           # sector → tickers + ETF map, theme baskets
   settings.yaml          # thresholds for every stage
+examples/
+  mock_run.py            # deterministic no-network demo of the pipeline
 tests/                   # pure-logic tests (no network)
 ```
 

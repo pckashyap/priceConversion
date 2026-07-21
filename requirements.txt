@@ -1,6 +1,8 @@
 pandas>=2.0
 numpy>=1.24
 PyYAML>=6.0
+# UI
+streamlit>=1.36
 # optional, only needed for the reference data provider
 yfinance>=0.2.40
 # tests
