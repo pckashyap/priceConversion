@@ -21,17 +21,35 @@ in Polygon / IBKR / Alpaca / Databento by implementing `DataProvider`.
 
 ## Run
 
-### Dashboard UI (recommended)
+### Web dashboard (FastAPI + single-file HTML)
+
+```bash
+uvicorn webapp.server:app --reload
+```
+
+Opens at <http://localhost:8000>. Dark-themed dashboard with:
+
+- Header controls: data-provider dropdown (Mock / yfinance), premarket-only
+  toggle, **Run Scan** button.
+- Metric cards for Movers / Ranked Sectors / Passing Breadth / Confirmed Setups.
+- Tabs for each stage (Setups · Movers · Sector Momentum · Breadth · Leaders).
+- Sortable tables (click any column header), color-coded % and RS cells,
+  toast notifications, empty states.
+
+The server exposes a JSON API too:
+
+```bash
+curl 'http://localhost:8000/api/scan?provider=mock&premarket_only=false'
+```
+
+### Streamlit dashboard (alternative)
 
 ```bash
 streamlit run ui/streamlit_app.py
 ```
 
-Opens a browser at <http://localhost:8501>. Pick a data provider in the
-sidebar (Mock for a no-network demo, yfinance for real data), click
-**Run Scan**, and each of the six stages renders as its own tab — top-line
-metric cards, sortable stock tables, sector bar chart, and a Setups tab with
-the confirmed entry list ranked by relative strength.
+Opens at <http://localhost:8501>. Same six stages, laid out as Streamlit tabs
+and metric cards.
 
 ### CLI
 
@@ -75,8 +93,11 @@ premarket_scan/
   relative_strength.py   # Stage 6
   pipeline.py            # orchestrator (Result dataclass)
   cli.py                 # `python -m premarket_scan.cli`
+webapp/
+  server.py              # FastAPI: `uvicorn webapp.server:app --reload`
+  static/index.html      # single-file dashboard (HTML + CSS + vanilla JS)
 ui/
-  streamlit_app.py       # dashboard: `streamlit run ui/streamlit_app.py`
+  streamlit_app.py       # Streamlit alt: `streamlit run ui/streamlit_app.py`
 config/
   sectors.yaml           # sector → tickers + ETF map, theme baskets
   settings.yaml          # thresholds for every stage

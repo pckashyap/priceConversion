@@ -3,6 +3,9 @@ numpy>=1.24
 PyYAML>=6.0
 # UI
 streamlit>=1.36
+# Web app (FastAPI + built-in dashboard)
+fastapi>=0.110
+uvicorn[standard]>=0.29
 # optional, only needed for the reference data provider
 yfinance>=0.2.40
 # tests

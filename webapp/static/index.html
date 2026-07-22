@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Premarket Sector-Momentum Scanner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0b0f14;
+    --bg-2: #121820;
+    --bg-3: #1a222d;
+    --border: #22303f;
+    --text: #e6edf3;
+    --muted: #7d8894;
+    --accent: #4ea1ff;
+    --up: #22c55e;
+    --down: #ef4444;
+    --warn: #f59e0b;
+    --header-h: 60px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #ffffff; --bg-2: #f6f8fa; --bg-3: #eef1f5;
+      --border: #d0d7de; --text: #1f2328; --muted: #6b7280;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+    color: var(--text); background: var(--bg);
+    min-height: 100vh;
+  }
+  header {
+    height: var(--header-h);
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 20px;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+  header .subtitle { color: var(--muted); font-size: 12px; }
+  header .spacer { flex: 1; }
+  header .controls { display: flex; gap: 12px; align-items: center; }
+  select, label, button {
+    font: inherit; color: var(--text);
+  }
+  select {
+    background: var(--bg-3); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px; cursor: pointer;
+  }
+  label.chk { display: flex; gap: 6px; align-items: center; color: var(--muted); cursor: pointer; }
+  button.primary {
+    background: var(--accent); border: none; color: white;
+    border-radius: 6px; padding: 8px 16px; font-weight: 600; cursor: pointer;
+    transition: opacity .1s;
+  }
+  button.primary:hover { opacity: .9; }
+  button.primary:disabled { opacity: .5; cursor: not-allowed; }
+  main { padding: 20px; max-width: 1600px; margin: 0 auto; }
+
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  @media (max-width: 800px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+  .metric {
+    background: var(--bg-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px 16px;
+  }
+  .metric .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .metric .value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+  .metric .foot  { color: var(--muted); font-size: 11px; margin-top: 4px; }
+
+  .tabs {
+    display: flex; gap: 4px; border-bottom: 1px solid var(--border);
+    margin-bottom: 16px; overflow-x: auto; scrollbar-width: thin;
+  }
+  .tab {
+    background: transparent; border: none; padding: 10px 16px;
+    color: var(--muted); font-weight: 500; cursor: pointer; white-space: nowrap;
+    border-bottom: 2px solid transparent;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab .count {
+    display: inline-block; margin-left: 6px; font-size: 11px;
+    background: var(--bg-3); padding: 1px 6px; border-radius: 8px;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th {
+    background: var(--bg-2); font-weight: 600; color: var(--muted);
+    text-transform: uppercase; font-size: 11px; letter-spacing: .5px; cursor: pointer;
+    position: sticky; top: 0;
+  }
+  th.sort-asc::after  { content: " ▲"; color: var(--accent); }
+  th.sort-desc::after { content: " ▼"; color: var(--accent); }
+  tr:hover td { background: var(--bg-2); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.ticker { font-weight: 700; }
+  .up   { color: var(--up); }
+  .down { color: var(--down); }
+  .muted { color: var(--muted); }
+
+  .empty {
+    padding: 40px; text-align: center; color: var(--muted);
+    background: var(--bg-2); border: 1px dashed var(--border); border-radius: 8px;
+  }
+
+  .breadth-card {
+    background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .breadth-card h3 { margin: 0 0 12px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .badge {
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .5px;
+  }
+  .badge.pass { background: rgba(34,197,94,.15); color: var(--up); border: 1px solid rgba(34,197,94,.3); }
+  .badge.fail { background: rgba(239,68,68,.15); color: var(--down); border: 1px solid rgba(239,68,68,.3); }
+  .breadth-metrics { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  @media (max-width: 720px) { .breadth-metrics { grid-template-columns: repeat(2, 1fr); } }
+  .breadth-metrics .m { background: var(--bg-3); padding: 10px; border-radius: 6px; }
+  .breadth-metrics .k { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .breadth-metrics .v { font-size: 18px; font-weight: 600; margin-top: 2px; }
+
+  .sector-block h2 { font-size: 15px; margin: 16px 0 8px; color: var(--text); }
+  .tag {
+    display: inline-block; background: var(--bg-3); border: 1px solid var(--border);
+    color: var(--muted); padding: 1px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px;
+  }
+  .setup-badge {
+    display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600;
+    background: rgba(78,161,255,.15); color: var(--accent); border: 1px solid rgba(78,161,255,.3);
+  }
+
+  .toast {
+    position: fixed; top: 76px; right: 20px; z-index: 20;
+    background: var(--bg-2); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+    padding: 12px 16px; border-radius: 6px; max-width: 400px;
+    animation: slidein .2s ease-out;
+  }
+  .toast.err { border-left-color: var(--down); }
+  @keyframes slidein { from { transform: translateX(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  .spinner {
+    display: inline-block; width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,.3); border-top-color: white;
+    border-radius: 50%; animation: spin .8s linear infinite;
+    vertical-align: -3px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .footer-note { color: var(--muted); font-size: 11px; margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📈 Premarket Sector-Momentum Scanner</h1>
+  <span class="subtitle">News/Theme → Sector → Leaders → Entry</span>
+  <div class="spacer"></div>
+  <div class="controls">
+    <select id="provider" title="Data provider">
+      <option value="mock">Mock (no network)</option>
+      <option value="yfinance">yfinance (real data)</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="premarket-only"> Premarket only</label>
+    <button class="primary" id="run-btn">Run Scan</button>
+  </div>
+</header>
+
+<main>
+  <div class="metrics">
+    <div class="metric"><div class="label">Movers (S1)</div><div class="value" id="m-movers">—</div><div class="foot">passed filters</div></div>
+    <div class="metric"><div class="label">Ranked Sectors (S2)</div><div class="value" id="m-sectors">—</div><div class="foot">top-N by score</div></div>
+    <div class="metric"><div class="label">Passing Breadth (S3)</div><div class="value" id="m-breadth">—</div><div class="foot">≥ 3 of 5 checks</div></div>
+    <div class="metric"><div class="label">Confirmed Setups (S5+6)</div><div class="value" id="m-setups">—</div><div class="foot">RS-gated entries</div></div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="setups">🎯 Setups <span class="count" id="c-setups">0</span></button>
+    <button class="tab" data-tab="movers">1 · Movers <span class="count" id="c-movers">0</span></button>
+    <button class="tab" data-tab="sectors">2 · Sector Momentum <span class="count" id="c-sectors">0</span></button>
+    <button class="tab" data-tab="breadth">3 · Breadth <span class="count" id="c-breadth">0</span></button>
+    <button class="tab" data-tab="leaders">4 · Leaders <span class="count" id="c-leaders">0</span></button>
+  </div>
+
+  <div class="panel active" id="p-setups"><div class="empty" id="e-setups">Click <b>Run Scan</b> to populate.</div></div>
+  <div class="panel" id="p-movers"><div class="empty" id="e-movers">Click <b>Run Scan</b> to populate.</div></div>
+  <div class="panel" id="p-sectors"><div class="empty" id="e-sectors">Click <b>Run Scan</b> to populate.</div></div>
+  <div class="panel" id="p-breadth"><div class="empty" id="e-breadth">Click <b>Run Scan</b> to populate.</div></div>
+  <div class="panel" id="p-leaders"><div class="empty" id="e-leaders">Click <b>Run Scan</b> to populate.</div></div>
+
+  <div class="footer-note" id="last-run">Not run yet.</div>
+</main>
+
+<script>
+'use strict';
+
+const fmtPct  = v => v == null || isNaN(v) ? '—' : (v >= 0 ? '+' : '') + Number(v).toFixed(2) + '%';
+const fmtNum  = (v, d=2) => v == null || isNaN(v) ? '—' : Number(v).toFixed(d);
+const fmtUSD  = v => v == null || isNaN(v) ? '—' : '$' + Number(v).toFixed(2);
+const fmtM    = v => v == null || isNaN(v) ? '—' : '$' + (Number(v) / 1e6).toFixed(1) + 'M';
+const cls     = v => v == null ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '';
+
+// --- tabs ------------------------------------------------------------------
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('p-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// --- run scan --------------------------------------------------------------
+const runBtn = document.getElementById('run-btn');
+runBtn.addEventListener('click', runScan);
+
+async function runScan() {
+  const provider = document.getElementById('provider').value;
+  const pmOnly   = document.getElementById('premarket-only').checked;
+  runBtn.disabled = true;
+  runBtn.innerHTML = '<span class="spinner"></span> Running…';
+  const t0 = performance.now();
+  try {
+    const r = await fetch(`/api/scan?provider=${provider}&premarket_only=${pmOnly}`);
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({ detail: r.statusText }));
+      throw new Error(err.detail || `HTTP ${r.status}`);
+    }
+    const data = await r.json();
+    render(data);
+    const ms = (performance.now() - t0).toFixed(0);
+    document.getElementById('last-run').textContent =
+      `Last run: ${new Date().toLocaleString()} · server ${data.elapsed_ms.toFixed(0)}ms · wall ${ms}ms`;
+    toast(`Scan complete · ${data.counts.movers} movers · ${data.counts.confirmed_setups} setups`);
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    runBtn.disabled = false;
+    runBtn.textContent = 'Run Scan';
+  }
+}
+
+function toast(msg, err=false) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (err ? ' err' : '');
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// --- render ----------------------------------------------------------------
+function render(data) {
+  // metric cards + tab counts
+  const c = data.counts;
+  document.getElementById('m-movers').textContent  = c.movers;
+  document.getElementById('m-sectors').textContent = c.ranked_sectors;
+  document.getElementById('m-breadth').textContent = c.passing_breadth;
+  document.getElementById('m-setups').textContent  = c.confirmed_setups;
+  document.getElementById('c-movers').textContent  = c.movers;
+  document.getElementById('c-sectors').textContent = c.ranked_sectors;
+  document.getElementById('c-breadth').textContent = c.passing_breadth + '/' + Object.keys(data.breadth_metrics).length;
+  document.getElementById('c-leaders').textContent = c.leaders;
+  document.getElementById('c-setups').textContent  = c.confirmed_setups;
+
+  renderSetups(data);
+  renderMovers(data.movers);
+  renderSectors(data.sector_scores);
+  renderBreadth(data.breadth_metrics);
+  renderLeaders(data.leaders_by_sector);
+}
+
+function renderSetups(data) {
+  const panel = document.getElementById('p-setups');
+  if (!data.confirmed_setups.length) {
+    panel.innerHTML = '<div class="empty">No setups met every rule. Check the Movers / Sector Momentum tabs to see where the funnel dropped names.</div>';
+    return;
+  }
+  const rows = [...data.confirmed_setups]
+    .sort((a, b) => (b.rs_score ?? -Infinity) - (a.rs_score ?? -Infinity))
+    .map(s => `
+      <tr>
+        <td class="ticker">${s.ticker}</td>
+        <td>${s.sector || '<span class="muted">—</span>'}</td>
+        <td>${new Date(s.trigger_time).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</td>
+        <td class="num">${fmtUSD(s.trigger_price)}</td>
+        <td class="num">${fmtUSD(s.vwap)}</td>
+        <td class="num">[${fmtNum(s.or_low)}, ${fmtNum(s.or_high)}]</td>
+        <td class="num">${fmtUSD(s.pm_high)}</td>
+        <td class="num">${fmtNum(s.cumulative_rvol)}</td>
+        <td class="num">${fmtUSD(s.ema9)}</td>
+        <td class="num">${fmtUSD(s.ema20)}</td>
+        <td class="num ${cls(s.rs_score)}">${s.rs_score == null ? '—' : (s.rs_score >= 0 ? '+' : '') + s.rs_score.toFixed(2)}</td>
+      </tr>`).join('');
+  panel.innerHTML = table(
+    ['Ticker','Sector','Trigger','Trigger $','VWAP','OR [lo, hi]','PM High','cRVOL','9 EMA','20 EMA','RS Score'],
+    rows
+  );
+}
+
+function renderMovers(movers) {
+  const panel = document.getElementById('p-movers');
+  if (!movers.length) { panel.innerHTML = '<div class="empty">No premarket movers survived Stage-1 filters.</div>'; return; }
+  const rows = movers.map(m => `
+    <tr>
+      <td class="ticker">${m.ticker}</td>
+      <td class="num ${cls(m.pct)}">${fmtPct(m.pct)}</td>
+      <td class="num">${fmtNum(m.rvol)}</td>
+      <td class="num">${fmtM(m.dollar_volume)}</td>
+      <td>${m.sector || '<span class="muted">—</span>'}</td>
+      <td>${(m.themes || []).map(t => `<span class="tag">${t}</span>`).join(' ') || '<span class="muted">—</span>'}</td>
+      <td class="muted">${m.catalyst || ''}</td>
+    </tr>`).join('');
+  panel.innerHTML = table(['Ticker','% PM','RVOL','$ Vol','Sector','Themes','Catalyst'], rows);
+}
+
+function renderSectors(sectors) {
+  const panel = document.getElementById('p-sectors');
+  if (!sectors.length) { panel.innerHTML = '<div class="empty">No sector had enough qualifying movers to be scored.</div>'; return; }
+  const rows = sectors.map(s => `
+    <tr>
+      <td class="ticker">${s.sector}</td>
+      <td class="num">${s.score >= 0 ? '+' : ''}${s.score.toFixed(2)}</td>
+      <td class="num ${cls(s.median_pct_change)}">${fmtPct(s.median_pct_change)}</td>
+      <td class="num ${cls(s.sector_etf_pct)}">${fmtPct(s.sector_etf_pct)}</td>
+      <td class="num">${fmtNum(s.median_rvol)}</td>
+      <td class="num">${s.count_up_3pct}</td>
+      <td class="num">${fmtM(s.dollar_volume)}</td>
+      <td class="num">${s.n_movers}</td>
+      <td class="muted">${(s.top_movers || []).slice(0,5).join(', ')}</td>
+    </tr>`).join('');
+  panel.innerHTML = table(['Sector','Score','Median %','ETF %','Med RVOL','↑>3%','$ Vol','N','Top Movers'], rows);
+}
+
+function renderBreadth(breadth) {
+  const panel = document.getElementById('p-breadth');
+  const keys = Object.keys(breadth);
+  if (!keys.length) { panel.innerHTML = '<div class="empty">No sectors reached breadth stage.</div>'; return; }
+  panel.innerHTML = keys.map(sec => {
+    const b = breadth[sec];
+    const badge = b.passed
+      ? '<span class="badge pass">Pass</span>'
+      : '<span class="badge fail">Fail</span>';
+    return `
+      <div class="breadth-card">
+        <h3>${sec} ${badge} <span class="muted">· ${b.checks_passed}/5 checks</span></h3>
+        <div class="breadth-metrics">
+          <div class="m"><div class="k">% Up</div><div class="v">${b.pct_up.toFixed(0)}%</div></div>
+          <div class="m"><div class="k">A/D Ratio</div><div class="v">${b.advance_decline_ratio.toFixed(1)}</div></div>
+          <div class="m"><div class="k">% > Prior High</div><div class="v">${b.pct_above_prior_high.toFixed(0)}%</div></div>
+          <div class="m"><div class="k">% RVOL > 2</div><div class="v">${b.pct_rvol_above_2.toFixed(0)}%</div></div>
+          <div class="m"><div class="k">Diffusion</div><div class="v ${cls(b.diffusion)}">${b.diffusion >= 0 ? '+' : ''}${b.diffusion.toFixed(2)}</div></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderLeaders(byGroup) {
+  const panel = document.getElementById('p-leaders');
+  const keys = Object.keys(byGroup);
+  if (!keys.length) { panel.innerHTML = '<div class="empty">No sectors passed breadth, so no leaders were ranked.</div>'; return; }
+  panel.innerHTML = keys.map(sec => {
+    const rows = (byGroup[sec] || []).map(l => `
+      <tr>
+        <td class="ticker">${l.ticker}</td>
+        <td class="num">${l.score.toFixed(2)}</td>
+        <td class="num ${cls(l.pct_change_pm)}">${fmtPct(l.pct_change_pm)}</td>
+        <td class="num">${fmtNum(l.rvol)}</td>
+        <td>${l.new_pm_high ? '<span class="setup-badge">NEW PMH</span>' : '<span class="muted">—</span>'}</td>
+        <td>${l.has_catalyst ? '<span class="setup-badge">CATALYST</span>' : '<span class="muted">—</span>'}</td>
+        <td class="num">${fmtNum(l.float_rotation, 3)}</td>
+        <td class="num ${cls(l.extended_pct)}">${l.extended_pct == null ? '—' : (l.extended_pct >= 0 ? '+' : '') + l.extended_pct.toFixed(1) + '%'}</td>
+      </tr>`).join('');
+    return `<div class="sector-block"><h2>${sec}</h2>${
+      rows ? table(['Ticker','Score','% PM','RVOL','New PM High','Catalyst','Float Rot.','Ext (20d)'], rows)
+           : '<div class="empty">No leaders survived extension filter.</div>'
+    }</div>`;
+  }).join('');
+}
+
+function table(headers, rows) {
+  return `<div class="table-wrap"><table>
+    <thead><tr>${headers.map((h,i) => `<th data-idx="${i}">${h}</th>`).join('')}</tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+}
+
+// column-sort delegated to all future tables
+document.addEventListener('click', ev => {
+  const th = ev.target.closest('th');
+  if (!th) return;
+  const table = th.closest('table');
+  if (!table) return;
+  const idx = +th.dataset.idx;
+  const tbody = table.tBodies[0];
+  const asc = !th.classList.contains('sort-asc');
+  table.querySelectorAll('th').forEach(h => h.classList.remove('sort-asc', 'sort-desc'));
+  th.classList.add(asc ? 'sort-asc' : 'sort-desc');
+  const rows = [...tbody.rows];
+  rows.sort((a, b) => {
+    const av = a.cells[idx].textContent.trim();
+    const bv = b.cells[idx].textContent.trim();
+    const an = parseFloat(av.replace(/[^\d.\-+]/g, ''));
+    const bn = parseFloat(bv.replace(/[^\d.\-+]/g, ''));
+    if (!isNaN(an) && !isNaN(bn)) return asc ? an - bn : bn - an;
+    return asc ? av.localeCompare(bv) : bv.localeCompare(av);
+  });
+  rows.forEach(r => tbody.appendChild(r));
+});
+</script>
+</body>
+</html>
